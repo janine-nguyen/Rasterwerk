@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rasterwerk</title>
+<meta name="apple-mobile-web-app-title" content="Rasterwerk">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="claude:search" content="Rasterwerk: Browser-Generator für modulare Aufbewahrung im 42-mm-Raster im 3D-Druck: Boxen mit Fächern, Griffmulden, Beschriftungskanten, Magnetlöchern und Passform-Ausschnitten, dazu Baseplates nach Schubladenmaß, automatisch für das Druckbett geteilt. Mit Schubladen-Planer, Druckliste, 3D-Vorschau sowie STL- und 3MF-Export.">
+<style>
+:root{--bg:#f4f3f0;--panel:#fff;--ink:#1d1d1f;--mute:#6b6b70;--line:#e3e1dc;--acc:#e8641b;--acc2:#fbe6d9;--ok:#2f8f4e;--bad:#c0392b;--r:12px}
+@media (prefers-color-scheme:dark){:root{--bg:#141416;--panel:#1e1e21;--ink:#f2f2f2;--mute:#9a9aa0;--line:#333338;--acc:#ff7a2e;--acc2:#3a2618}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+header{display:flex;align-items:center;gap:12px;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top));background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header h1{font-size:17px;margin:0;font-weight:700;white-space:nowrap}
+header h1 span{color:var(--acc)}
+nav{display:flex;gap:4px;overflow-x:auto;flex:1;scrollbar-width:none}
+nav button{border:0;background:none;color:var(--mute);font:inherit;font-weight:600;padding:7px 12px;border-radius:999px;white-space:nowrap;cursor:pointer}
+nav button.on{background:var(--acc2);color:var(--acc)}
+main{display:grid;grid-template-columns:380px 1fr;height:calc(100vh - 54px);height:calc(100dvh - 54px)}
+#side{overflow-y:auto;padding:14px;border-right:1px solid var(--line);padding-bottom:max(30px,env(safe-area-inset-bottom))}
+#view{position:relative;min-height:300px}
+#view canvas{display:block;width:100%;height:100%;touch-action:none}
+#info{position:absolute;left:12px;top:12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13px;color:var(--mute);pointer-events:none;max-width:calc(100% - 24px)}
+#info b{color:var(--ink)}
+#busy{position:absolute;right:12px;top:12px;font-size:12px;color:var(--mute);display:none}
+@media (max-width:420px){header h1 span{display:none}}
+@media (max-width:820px){
+  main{display:flex;flex-direction:column;height:auto}
+  header h1{font-size:15px}
+  #view{order:-1}
+  #view{position:sticky;top:54px;height:42vh;height:42dvh;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
+  #side{border:0}
+}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:12px}
+.card h3{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+.row{display:flex;align-items:center;gap:10px;min-height:38px}
+.row label{flex:1;font-size:14px}
+.row label.tog{flex:none}
+.row .val{width:58px;text-align:right;font-variant-numeric:tabular-nums;color:var(--mute);font-size:13px}
+input[type=range]{flex:1.3;accent-color:var(--acc);min-width:0}
+input[type=number],select,input[type=text]{font:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:96px}
+input[type=text]{width:100%}
+select{width:auto;max-width:60%}
+.tog{position:relative;width:46px;height:28px;flex:none}
+.tog input{opacity:0;width:0;height:0}
+.tog span{position:absolute;inset:0;background:var(--line);border-radius:99px;transition:.2s;cursor:pointer}
+.tog span:before{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 2px #0003}
+.tog input:checked+span{background:var(--acc)}
+.tog input:checked+span:before{transform:translateX(18px)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+button.b{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:9px 14px;border-radius:10px;cursor:pointer}
+button.b.p{background:var(--acc);border-color:var(--acc);color:#fff}
+button.b:disabled{opacity:.5}
+.hint{font-size:12.5px;color:var(--mute);margin:6px 0 0}
+.banner{background:var(--acc2);color:var(--acc);border-radius:10px;padding:8px 12px;font-size:13.5px;font-weight:600;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+td,th{padding:5px 4px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--mute);font-weight:600;font-size:12px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+#grid2d{width:100%;touch-action:none;border-radius:10px;background:var(--bg);display:block}
+.lib-item{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.lib-item div{flex:1;min-width:0}
+.lib-item small{color:var(--mute);display:block}
+.seg{display:flex;background:var(--bg);border-radius:9px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:none;font:inherit;font-size:13.5px;padding:6px;border-radius:7px;color:var(--mute);cursor:pointer}
+.seg button.on{background:var(--panel);color:var(--ink);font-weight:600;box-shadow:0 1px 2px #0002}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
+#toast.on{opacity:1}
+#err{display:none;padding:20px;color:var(--bad)}
+.libmode #view{display:none}.libmode main{grid-template-columns:minmax(0,640px);justify-content:center}.libmode #side{border:0}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","manifold-3d":"https://cdn.jsdelivr.net/npm/manifold-3d@4.0.0/manifold.js"}}</script>
+</head>
+<body>
+<header><h1>Raster<span>werk</span></h1>
+<nav id="tabs">
+<button data-t="box" class="on">Box</button><button data-t="plate">Baseplate</button><button data-t="drawer">Schublade</button><button data-t="lib">Bibliothek</button>
+</nav></header>
+<main>
+<section id="side"></section>
+<section id="view"><div id="info">Lade Geometrie-Engine …</div><div id="busy">berechne …</div></section>
+</main>
+<div id="toast"></div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import Module from 'manifold-3d';
+
+// Raster geometry core (Manifold-based). Exports makeGF(wasm).
+function makeGF(wasm) {
+  const { Manifold, CrossSection } = wasm;
+  const P = 42, SEG = 32;
+
+  function rrect(w, d, r) {
+    r = Math.max(0.05, Math.min(r, w / 2 - 0.01, d / 2 - 0.01));
+    return CrossSection.square([w - 2 * r, d - 2 * r], true).offset(r, 'Round', 2, SEG);
+  }
+  function rbox(w, d, r, z0, z1) {
+    return rrect(w, d, r).extrude(z1 - z0).translate([0, 0, z0]);
+  }
+  // levels: [{z, w, d, r}] ascending z; returns hull-stack solid
+  function stack(levels) {
+    const parts = [];
+    const e = 0.001;
+    for (let i = 0; i < levels.length - 1; i++) {
+      const a = levels[i], b = levels[i + 1];
+      const sa = rbox(a.w, a.d, a.r, a.z, a.z + e);
+      const sb = rbox(b.w, b.d, b.r, b.z - e, b.z);
+      parts.push(Manifold.hull([sa, sb]));
+    }
+    return Manifold.union(parts);
+  }
+  const cyl = (r, h, z0 = 0) => Manifold.cylinder(h, r, r, SEG).translate([0, 0, z0]);
+  const box = (x0, y0, z0, x1, y1, z1) =>
+    Manifold.cube([x1 - x0, y1 - y0, z1 - z0]).translate([x0, y0, z0]);
+
+  function cellCenters(gx, gy) {
+    const out = [];
+    for (let i = 0; i < gx; i++) for (let j = 0; j < gy; j++)
+      out.push([(i - (gx - 1) / 2) * P, (j - (gy - 1) / 2) * P]);
+    return out;
+  }
+
+  // ---------- BIN ----------
+  const BIN_DEFAULTS = {
+    gx: 2, gy: 1, hu: 3, wall: 1.2, floor: 1.0, lip: true, magnets: false, screws: false,
+    mode: 'hollow', divX: 0, divY: 0, divH: 100, scoop: false, scoopR: 10,
+    label: false, labelD: 12, holes: null, cutout: null,
+  };
+
+  function bin(params, cutoutManifold) {
+    const p = Object.assign({}, BIN_DEFAULTS, params);
+    const W = p.gx * P - 0.5, D = p.gy * P - 0.5, R = 3.75;
+    const H = Math.max(7 * p.hu, 7);
+    const w = p.wall;
+    const parts = [];
+    // feet
+    for (const [cx, cy] of cellCenters(p.gx, p.gy)) {
+      parts.push(stack([
+        { z: 0, w: 35.6, d: 35.6, r: 0.8 },
+        { z: 0.8, w: 37.2, d: 37.2, r: 1.6 },
+        { z: 2.6, w: 37.2, d: 37.2, r: 1.6 },
+        { z: 4.75, w: 41.5, d: 41.5, r: 3.75 },
+      ]).translate([cx, cy, 0]));
+    }
+    const top = p.lip ? H + 4.4 : H;
+    parts.push(rbox(W, D, R, 4.75, top));
+    let body = Manifold.union(parts);
+
+    const solid = p.mode === 'solid';
+    const zf = solid ? H : Math.min(4.75 + p.floor, H - 1);
+    const cuts = [];
+    const lvl = (z, inset) => ({ z, w: W - 2 * inset, d: D - 2 * inset, r: Math.max(0.3, R - inset) });
+    if (p.lip) {
+      const levels = [];
+      let zs = H - (2.6 - w);
+      if (solid) zs = H;
+      if (zs < zf) zs = zf;
+      const insetS = solid ? 2.6 : Math.min(2.6, Math.max(w, 2.6 - (H - zs)));
+      if (!solid && zs > zf + 0.01) cuts.push(rbox(W - 2 * w, D - 2 * w, Math.max(0.3, R - w), zf, zs + 0.002));
+      levels.push(lvl(zs, insetS));
+      if (H > zs + 0.01) levels.push(lvl(H, 2.6));
+      levels.push(lvl(H + 0.7, 1.9), lvl(H + 2.5, 1.9), lvl(H + 4.15, 0.25), lvl(H + 4.6, 0.25));
+      cuts.push(stack(levels));
+    } else if (!solid) {
+      cuts.push(rbox(W - 2 * w, D - 2 * w, Math.max(0.3, R - w), zf, H + 1));
+    }
+    // magnets / screws
+    if (p.magnets || p.screws) {
+      for (const [cx, cy] of cellCenters(p.gx, p.gy))
+        for (const sx of [-13, 13]) for (const sy of [-13, 13]) {
+          if (p.magnets) cuts.push(cyl(3.25, 2.4, -0.1).translate([cx + sx, cy + sy, 0]));
+          if (p.screws) cuts.push(cyl(1.5, 6, -0.1).translate([cx + sx, cy + sy, 0]));
+        }
+    }
+    // inner region (used for dividers / holes)
+    const ix0 = -W / 2 + w, ix1 = W / 2 - w, iy0 = -D / 2 + w, iy1 = D / 2 - w;
+    // hole grid (solid mode)
+    if (solid && p.holes && p.holes.nx > 0 && p.holes.ny > 0) {
+      const h = p.holes, depth = Math.min(h.depth, H - 4.75 - 0.6);
+      const sx = (ix1 - ix0) / h.nx, sy = (iy1 - iy0) / h.ny;
+      for (let i = 0; i < h.nx; i++) for (let j = 0; j < h.ny; j++) {
+        const cx = ix0 + sx * (i + 0.5), cy = iy0 + sy * (j + 0.5);
+        let c;
+        if (h.shape === 'rect') c = box(-h.w / 2, -h.h / 2, 0, h.w / 2, h.h / 2, depth + 6);
+        else c = cyl(h.d / 2, depth + 6);
+        cuts.push(c.translate([cx, cy, H - depth]));
+      }
+    }
+    if (solid && cutoutManifold && p.cutout) {
+      const c = p.cutout;
+      let m = cutoutManifold;
+      if (c.rot) m = m.rotate([0, 0, c.rot]);
+      const bb = m.boundingBox();
+      const sxl = bb.max[0] - bb.min[0], syl = bb.max[1] - bb.min[1];
+      const cl = c.clearance || 0;
+      m = m.translate([-(bb.min[0] + bb.max[0]) / 2, -(bb.min[1] + bb.max[1]) / 2, -bb.min[2]]);
+      m = m.scale([(sxl + 2 * cl) / sxl, (syl + 2 * cl) / syl, 1]);
+      const depth = Math.min(c.depth, H - 4.75 - 0.6);
+      // extend cutout upward so it opens to top
+      const proj = m.project();
+      const up = proj.extrude(10).translate([0, 0, (bb.max[2] - bb.min[2]) * 0.5]);
+      m = Manifold.union([m, up]).translate([c.dx || 0, c.dy || 0, H - depth]);
+      cuts.push(m);
+    }
+    if (cuts.length) body = body.subtract(Manifold.union(cuts));
+
+    if (!solid) {
+      const adds = [];
+      const nx = p.divX + 1, ny = p.divY + 1;
+      const t = 1.2;
+      const dh = zf + (H - zf) * Math.max(0.1, Math.min(1, p.divH / 100));
+      const cw = (ix1 - ix0) / nx, cd = (iy1 - iy0) / ny;
+      for (let i = 1; i < nx; i++) {
+        const x = ix0 + cw * i;
+        adds.push(box(x - t / 2, iy0 - w / 2, zf - 0.01, x + t / 2, iy1 + w / 2, dh));
+      }
+      for (let j = 1; j < ny; j++) {
+        const y = iy0 + cd * j;
+        adds.push(box(ix0 - w / 2, y - t / 2, zf - 0.01, ix1 + w / 2, y + t / 2, dh));
+      }
+      if (p.scoop) {
+        const rs = Math.max(2, Math.min(p.scoopR, cd * 0.6, (H - zf) * 0.8));
+        for (let j = 0; j < ny; j++) {
+          const y0 = iy0 + cd * j + (j > 0 ? t / 2 : 0);
+          const blk = box(ix0 - 0.5, y0 - 0.01, zf - 0.01, ix1 + 0.5, y0 + rs, zf + rs);
+          const cy = Manifold.cylinder(ix1 - ix0 + 2, rs, rs, SEG * 2)
+            .rotate([0, 90, 0]).translate([ix0 - 1, y0 + rs, zf + rs]);
+          adds.push(blk.subtract(cy));
+        }
+      }
+      if (p.label) {
+        const L = Math.max(4, Math.min(p.labelD, cd * 0.7, (H - zf) * 0.9));
+        for (let j = 0; j < ny; j++) {
+          const y1 = iy0 + cd * (j + 1) - (j < ny - 1 ? t / 2 : -0.01);
+          const zt = H;
+          const cs = new CrossSection([[[y1, zt], [y1 - L, zt], [y1 - L, zt - 0.8], [y1, zt - 0.8 - L]]]);
+          let pr = cs.extrude(ix1 - ix0 + 0.02);
+          pr = pr.warp(v => { const a = v[0], b = v[1], c = v[2]; v[0] = c; v[1] = a; v[2] = b; });
+          adds.push(pr.translate([ix0 - 0.01, 0, 0]));
+        }
+      }
+      if (adds.length) {
+        // keep adds inside the bin envelope
+        const env = rbox(W - 0.02, D - 0.02, R, zf - 0.02, H);
+        body = Manifold.union([body, Manifold.union(adds).intersect(env)]);
+      }
+    }
+    return body;
+  }
+
+  // ---------- BASEPLATE ----------
+  // piece: {cx0,cx1,cy0,cy1 (cell index ranges, exclusive end), pad:{l,r,f,b}}
+  function baseplate(params) {
+    const p = Object.assign({ gx: 3, gy: 3, style: 'thin', pad: { l: 0, r: 0, f: 0, b: 0 }, round: true }, params);
+    const pad = p.pad;
+    const zb = p.style === 'magnet' ? 2.4 + 0.6 : (p.style === 'flat' ? 1.0 : 0);
+    const Wc = p.gx * P, Dc = p.gy * P;
+    const Wt = Wc + pad.l + pad.r, Dt = Dc + pad.f + pad.b;
+    const ox = (pad.l - pad.r) / 2, oy = (pad.f - pad.b) / 2; // grid offset relative to plate center
+    const zt = zb + 4.65;
+    const rad = p.round ? 4 : 0.5;
+    let plate = rbox(Wt, Dt, rad, 0, zt);
+    const cuts = [];
+    for (const [cx, cy] of cellCenters(p.gx, p.gy)) {
+      const lv = [];
+      if (zb === 0) lv.push({ z: -0.1, w: 36.3, d: 36.3, r: 1.15 });
+      lv.push({ z: zb, w: 36.3, d: 36.3, r: 1.15 },
+        { z: zb + 0.7, w: 37.7, d: 37.7, r: 1.85 },
+        { z: zb + 2.5, w: 37.7, d: 37.7, r: 1.85 },
+        { z: zt, w: 42, d: 42, r: 4 },
+        { z: zt + 0.2, w: 42, d: 42, r: 4 });
+      if (zb === 0) lv[1].z = 0.001;
+      const c = stack(lv).translate([cx + ox, cy + oy, 0]);
+      cuts.push(c);
+      if (p.style === 'magnet') {
+        for (const sx of [-13, 13]) for (const sy of [-13, 13])
+          cuts.push(cyl(3.25, 2.4 + 0.1, zb - 2.4).translate([cx + ox + sx, cy + oy + sy, 0]));
+      }
+    }
+    plate = plate.subtract(Manifold.union(cuts));
+    return plate;
+  }
+
+  // split a full baseplate (gx,gy,pads) into printable pieces for bed bx*by
+  function splitPlan(gx, gy, pad, bx, by, margin = 4) {
+    function split1(n, padA, padB, lim) {
+      for (let k = 1; k <= n; k++) {
+        const base = Math.floor(n / k), rem = n % k;
+        const sizes = []; for (let i = 0; i < k; i++) sizes.push(base + (i < rem ? 1 : 0));
+        // put bigger chunks in the middle to leave room for pads at ends
+        sizes.sort((a, b) => a - b);
+        if (k >= 2) { const s = sizes.slice(); sizes.length = 0; s.reverse(); const mid = []; s.forEach((v, i) => i % 2 ? mid.push(v) : mid.unshift(v)); sizes.push(...mid); }
+        const ok = sizes.every((s, i) => s * P + (i === 0 ? padA : 0) + (i === k - 1 ? padB : 0) <= lim);
+        if (ok && sizes.every(s => s > 0)) return sizes;
+      }
+      return null;
+    }
+    let best = null;
+    for (const [lx, ly] of [[bx, by], [by, bx]]) {
+      const sx = split1(gx, pad.l, pad.r, lx - margin), sy = split1(gy, pad.f, pad.b, ly - margin);
+      if (!sx || !sy) continue;
+      const n = sx.length * sy.length;
+      if (!best || n < best.n) best = { n, sx, sy, rotated: lx !== bx };
+    }
+    if (!best) return null;
+    const pieces = [];
+    let x0 = 0;
+    best.sx.forEach((sx, i) => {
+      let y0 = 0;
+      best.sy.forEach((sy, j) => {
+        pieces.push({
+          name: `Baseplate ${String.fromCharCode(65 + j)}${i + 1}`,
+          gx: sx, gy: sy, ix: x0, iy: y0,
+          pad: { l: i === 0 ? pad.l : 0, r: i === best.sx.length - 1 ? pad.r : 0, f: j === 0 ? pad.f : 0, b: j === best.sy.length - 1 ? pad.b : 0 },
+          round: best.sx.length === 1 && best.sy.length === 1,
+        });
+        y0 += sy;
+      });
+      x0 += sx;
+    });
+    return { pieces, cols: best.sx.length, rows: best.sy.length };
+  }
+
+  return { bin, baseplate, splitPlan, BIN_DEFAULTS, P };
+}
+
+// ---------- Export helpers ----------
+function meshToArrays(m) {
+  const mesh = m.getMesh();
+  const np = mesh.numProp;
+  const n = mesh.vertProperties.length / np;
+  const pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { pos[i * 3] = mesh.vertProperties[i * np]; pos[i * 3 + 1] = mesh.vertProperties[i * np + 1]; pos[i * 3 + 2] = mesh.vertProperties[i * np + 2]; }
+  return { pos, tri: Uint32Array.from(mesh.triVerts) };
+}
+
+function toSTL(arr) {
+  const { pos, tri } = arr;
+  const nt = tri.length / 3;
+  const buf = new ArrayBuffer(84 + nt * 50);
+  const dv = new DataView(buf);
+  dv.setUint32(80, nt, true);
+  let o = 84;
+  for (let t = 0; t < nt; t++) {
+    const a = tri[t * 3] * 3, b = tri[t * 3 + 1] * 3, c = tri[t * 3 + 2] * 3;
+    const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2];
+    const vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    dv.setFloat32(o, nx, true); dv.setFloat32(o + 4, ny, true); dv.setFloat32(o + 8, nz, true); o += 12;
+    for (const k of [a, b, c]) { dv.setFloat32(o, pos[k], true); dv.setFloat32(o + 4, pos[k + 1], true); dv.setFloat32(o + 8, pos[k + 2], true); o += 12; }
+    dv.setUint16(o, 0, true); o += 2;
+  }
+  return new Uint8Array(buf);
+}
+
+function parseSTL(u8) {
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  const tris = [];
+  const isBin = u8.byteLength >= 84 && 84 + dv.getUint32(80, true) * 50 === u8.byteLength;
+  if (isBin) {
+    const n = dv.getUint32(80, true);
+    for (let t = 0; t < n; t++) { const o = 84 + t * 50 + 12; for (let k = 0; k < 9; k++) tris.push(dv.getFloat32(o + k * 4, true)); }
+  } else {
+    const txt = new TextDecoder().decode(u8);
+    const re = /vertex\s+([-+\d.eE]+)\s+([-+\d.eE]+)\s+([-+\d.eE]+)/g; let m;
+    while ((m = re.exec(txt))) tris.push(+m[1], +m[2], +m[3]);
+  }
+  const map = new Map(), verts = [], tv = [];
+  for (let i = 0; i < tris.length; i += 3) {
+    const key = tris[i].toFixed(4) + ',' + tris[i + 1].toFixed(4) + ',' + tris[i + 2].toFixed(4);
+    let id = map.get(key);
+    if (id === undefined) { id = verts.length / 3; map.set(key, id); verts.push(tris[i], tris[i + 1], tris[i + 2]); }
+    tv.push(id);
+  }
+  // drop degenerate triangles
+  const tri = [];
+  for (let i = 0; i < tv.length; i += 3) { const a = tv[i], b = tv[i + 1], c = tv[i + 2]; if (a !== b && b !== c && a !== c) tri.push(a, b, c); }
+  return { vertProperties: new Float32Array(verts), triVerts: new Uint32Array(tri) };
+}
+
+// minimal ZIP (store) + 3MF
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zipStore(files) {
+  const enc = new TextEncoder();
+  const chunks = [], central = []; let off = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name), data = typeof f.data === 'string' ? enc.encode(f.data) : f.data;
+    const crc = crc32(data);
+    const lh = new Uint8Array(30 + name.length); const dv = new DataView(lh.buffer);
+    dv.setUint32(0, 0x04034b50, true); dv.setUint16(4, 20, true); dv.setUint16(8, 0, true);
+    dv.setUint32(14, crc, true); dv.setUint32(18, data.length, true); dv.setUint32(22, data.length, true);
+    dv.setUint16(26, name.length, true); lh.set(name, 30);
+    chunks.push(lh, data);
+    const ch = new Uint8Array(46 + name.length); const cv = new DataView(ch.buffer);
+    cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true);
+    cv.setUint32(16, crc, true); cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true);
+    cv.setUint16(28, name.length, true); cv.setUint32(42, off, true); ch.set(name, 46);
+    central.push(ch);
+    off += lh.length + data.length;
+  }
+  const cs = central.reduce((s, c) => s + c.length, 0);
+  const end = new Uint8Array(22); const ev = new DataView(end.buffer);
+  ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, files.length, true); ev.setUint16(10, files.length, true);
+  ev.setUint32(12, cs, true); ev.setUint32(16, off, true);
+  const total = off + cs + 22; const out = new Uint8Array(total); let p = 0;
+  for (const c of [...chunks, ...central, end]) { out.set(c, p); p += c.length; }
+  return out;
+}
+function to3MF(objects) {
+  // objects: [{name, arr:{pos,tri}}]; lays them out in a row
+  const esc = s => s.replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+  let res = '', items = '', x = 0;
+  objects.forEach((o, i) => {
+    const { pos, tri } = o.arr;
+    let minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity, minz = Infinity;
+    for (let k = 0; k < pos.length; k += 3) { minx = Math.min(minx, pos[k]); maxx = Math.max(maxx, pos[k]); miny = Math.min(miny, pos[k + 1]); maxy = Math.max(maxy, pos[k + 1]); minz = Math.min(minz, pos[k + 2]); }
+    const v = []; for (let k = 0; k < pos.length; k += 3) v.push(`<vertex x="${(pos[k] - minx).toFixed(4)}" y="${(pos[k + 1] - miny).toFixed(4)}" z="${(pos[k + 2] - minz).toFixed(4)}"/>`);
+    const t = []; for (let k = 0; k < tri.length; k += 3) t.push(`<triangle v1="${tri[k]}" v2="${tri[k + 1]}" v3="${tri[k + 2]}"/>`);
+    res += `<object id="${i + 1}" name="${esc(o.name)}" type="model"><mesh><vertices>${v.join('')}</vertices><triangles>${t.join('')}</triangles></mesh></object>`;
+    items += `<item objectid="${i + 1}" transform="1 0 0 0 1 0 0 0 1 ${x.toFixed(2)} 0 0"/>`;
+    x += (maxx - minx) + 5;
+  });
+  const model = `<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="de-DE" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><metadata name="Application">Rasterwerk</metadata><resources>${res}</resources><build>${items}</build></model>`;
+  const ct = `<?xml version="1.0" encoding="UTF-8"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>`;
+  const rels = `<?xml version="1.0" encoding="UTF-8"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>`;
+  return zipStore([{ name: '[Content_Types].xml', data: ct }, { name: '_rels/.rels', data: rels }, { name: '3D/3dmodel.model', data: model }]);
+}
+
+
+// ---------------- state ----------------
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('gfw:' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('gfw:' + k, JSON.stringify(v)); return true; } catch { return false; } },
+};
+const BEDS = { mk4s: ['Prusa MK4S', 250, 210], core1: ['Prusa Core One', 250, 220], mini: ['Prusa MINI+', 180, 180], xl: ['Prusa XL', 360, 360], custom: ['Eigene Größe', 250, 210] };
+let wasm, gf;
+const S = store.get('state', null) || {};
+const state = {
+  tab: 'box',
+  bin: Object.assign({ gx: 2, gy: 1, hu: 3, wall: 1.2, floor: 1.0, lip: true, magnets: false, screws: false, mode: 'hollow', divX: 0, divY: 0, divH: 100, scoop: false, scoopR: 10, label: false, labelD: 12,
+    holes: { shape: 'none', d: 10, w: 10, h: 20, nx: 3, ny: 2, depth: 15 }, cutout: { depth: 15, clearance: 0.4, rot: 0, dx: 0, dy: 0 } }, S.bin || {}),
+  plate: Object.assign({ sizeBy: 'units', gx: 4, gy: 3, dw: 400, dd: 300, style: 'thin', align: 'center' }, S.plate || {}),
+  bed: Object.assign({ preset: 'mk4s', bx: 250, by: 210 }, S.bed || {}),
+  drawer: Object.assign({ dw: 400, dd: 300, style: 'thin', align: 'center', defHu: 3, bins: [] }, S.drawer || {}),
+  editing: null, // index of drawer bin being edited in box tab
+  sel: -1,
+};
+let cutoutMesh = null, cutoutName = '';
+const save = () => store.set('state', { bin: state.bin, plate: state.plate, bed: state.bed, drawer: state.drawer });
+
+// ---------------- helpers ----------------
+const $ = s => document.querySelector(s);
+const side = $('#side');
+const fmt = n => (Math.round(n * 10) / 10).toLocaleString('de-DE');
+function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2200); }
+let dls = null;
+async function download(name, data, mime) {
+  if (dls) {
+    let fn = name, d = data;
+    if (/\.3mf$/i.test(name)) { d = zipStore([{ name, data }]); fn = name + '.zip'; }
+    try { await dls.save({ filename: fn, data: new Blob([d]) }); toast(fn.endsWith('.zip') && name.endsWith('.3mf') ? 'Gespeichert – ZIP in „Dateien“ antippen, um die 3MF zu entpacken' : 'Gespeichert'); }
+    catch (e) { if (e && e.code !== 'declined') toast('Speichern nicht möglich (' + (e.code || 'Fehler') + ')'); }
+    return;
+  }
+  const blob = new Blob([data], { type: mime });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+const geoCache = new Map();
+function cached(key, fn) {
+  if (geoCache.has(key)) return geoCache.get(key);
+  const m = fn(); const arr = meshToArrays(m); m.delete && m.delete();
+  if (geoCache.size > 80) geoCache.delete(geoCache.keys().next().value);
+  geoCache.set(key, arr); return arr;
+}
+function binParams(b) {
+  const p = JSON.parse(JSON.stringify(b));
+  if (p.mode !== 'solid') { p.holes = null; p.cutout = null; }
+  else {
+    if (!p.holes || p.holes.shape === 'none') p.holes = null;
+    if (!cutoutMesh) p.cutout = null;
+  }
+  return p;
+}
+function binArr(b) {
+  const p = binParams(b);
+  const key = 'bin' + JSON.stringify(p) + (p.cutout ? cutoutName : '');
+  return cached(key, () => gf.bin(p, p.cutout ? cutoutMesh : null));
+}
+function binName(b) {
+  let s = `Box ${b.gx}x${b.gy}x${b.hu}`;
+  if (b.mode === 'solid') s += ' massiv'; else if (b.divX || b.divY) s += ` ${b.divX + 1}x${b.divY + 1}-fach`;
+  if (b.magnets) s += ' Magnet';
+  return s;
+}
+function plateFromDrawer(dw, dd, align) {
+  const tol = 1; // 0,5 mm Luft je Seite
+  const gx = Math.max(1, Math.floor((dw - tol) / 42)), gy = Math.max(1, Math.floor((dd - tol) / 42));
+  const rx = Math.max(0, dw - tol - gx * 42), ry = Math.max(0, dd - tol - gy * 42);
+  const pad = align === 'center' ? { l: rx / 2, r: rx / 2, f: ry / 2, b: ry / 2 } : { l: 0, r: rx, f: 0, b: ry };
+  return { gx, gy, pad };
+}
+function plateSpec(src) {
+  if (src.sizeBy === 'units') return { gx: src.gx, gy: src.gy, pad: { l: 0, r: 0, f: 0, b: 0 } };
+  return plateFromDrawer(src.dw, src.dd, src.align);
+}
+
+// ---------------- 3D view ----------------
+const view = $('#view');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+view.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, 1, 1, 5000);
+camera.up.set(0, 0, 1);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x888899, 1.6));
+const dl = new THREE.DirectionalLight(0xffffff, 1.6); dl.position.set(150, -250, 400); scene.add(dl);
+const dl2 = new THREE.DirectionalLight(0xffffff, 0.5); dl2.position.set(-200, 200, 100); scene.add(dl2);
+let group = new THREE.Group(); scene.add(group);
+const matBin = new THREE.MeshStandardMaterial({ color: 0xe8641b, roughness: .55, metalness: 0 });
+const matPlate = new THREE.MeshStandardMaterial({ color: 0x8d8f96, roughness: .6 });
+const matSel = new THREE.MeshStandardMaterial({ color: 0x2f7fd8, roughness: .55 });
+const bedMat = new THREE.MeshBasicMaterial({ color: 0x888888, transparent: true, opacity: .12, side: THREE.DoubleSide });
+function meshFrom(arr, mat) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(arr.pos, 3));
+  g.setIndex(new THREE.BufferAttribute(arr.tri, 1));
+  const ng = g.toNonIndexed(); ng.computeVertexNormals(); g.dispose();
+  return new THREE.Mesh(ng, mat);
+}
+let lastFitKey = '';
+function setScene(objs, fitKey, bed) {
+  scene.remove(group);
+  group.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+  group = new THREE.Group();
+  for (const o of objs) { const m = meshFrom(o.arr, o.mat); m.position.set(...o.at); group.add(m); }
+  if (bed) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(bed[0], bed[1]), bedMat); pl.position.set(bed[2] || 0, bed[3] || 0, -0.05); group.add(pl); }
+  scene.add(group);
+  if (fitKey !== lastFitKey) {
+    lastFitKey = fitKey;
+    const bb = new THREE.Box3().setFromObject(group); const c = bb.getCenter(new THREE.Vector3()); const sz = bb.getSize(new THREE.Vector3()).length();
+    controls.target.copy(c);
+    const fovR = camera.fov * Math.PI / 180, asp = camera.aspect || 1;
+    const dist = (sz / 2) / Math.tan(fovR / 2) * (asp < 1.2 ? 1.2 / asp : 1) * 0.95;
+    const dir = new THREE.Vector3(0.45, -0.8, 0.62).normalize();
+    camera.position.copy(c).addScaledVector(dir, dist);
+    camera.far = sz * 20; camera.updateProjectionMatrix();
+  }
+}
+function resize() { const r = view.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / Math.max(1, r.height); camera.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(view);
+(function loop() { requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); })();
+const info = h => $('#info').innerHTML = h;
+
+// ---------------- UI builders ----------------
+function slider(obj, key, label, min, max, step, unit = '', onch) {
+  const r = document.createElement('div'); r.className = 'row';
+  const dec = step < 1 ? (step < .1 ? 2 : 1) : 0;
+  r.innerHTML = `<label>${label}</label><input type="range" min="${min}" max="${max}" step="${step}" value="${obj[key]}"><span class="val"></span>`;
+  const inp = r.querySelector('input'), v = r.querySelector('.val');
+  const show = () => v.textContent = Number(obj[key]).toFixed(dec).replace('.', ',') + unit;
+  show();
+  inp.oninput = () => { obj[key] = +inp.value; show(); (onch || changed)(); };
+  return r;
+}
+function number(obj, key, label, min, max, step, unit = '', onch) {
+  const r = document.createElement('div'); r.className = 'row';
+  r.innerHTML = `<label>${label}${unit ? ` <span style="color:var(--mute)">(${unit})</span>` : ''}</label><input type="number" inputmode="decimal" min="${min}" max="${max}" step="${step}" value="${obj[key]}">`;
+  const inp = r.querySelector('input');
+  inp.onchange = () => { let x = parseFloat(String(inp.value).replace(',', '.')); if (isNaN(x)) x = obj[key]; x = Math.max(min, Math.min(max, x)); inp.value = x; obj[key] = x; (onch || changed)(true); };
+  return r;
+}
+function toggle(obj, key, label, onch) {
+  const r = document.createElement('div'); r.className = 'row';
+  r.innerHTML = `<label>${label}</label><label class="tog"><input type="checkbox" ${obj[key] ? 'checked' : ''}><span></span></label>`;
+  const inp = r.querySelector('input');
+  inp.onchange = () => { obj[key] = inp.checked; (onch || changed)(true); };
+  return r;
+}
+function seg(obj, key, opts, onch) {
+  const r = document.createElement('div'); r.className = 'seg';
+  for (const [v, l] of opts) {
+    const b = document.createElement('button'); b.textContent = l; if (obj[key] === v) b.className = 'on';
+    b.onclick = () => { obj[key] = v; (onch || changed)(true); };
+    r.appendChild(b);
+  }
+  return r;
+}
+function select(obj, key, label, opts, onch) {
+  const r = document.createElement('div'); r.className = 'row';
+  r.innerHTML = `<label>${label}</label><select>${opts.map(([v, l]) => `<option value="${v}" ${String(obj[key]) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+  const s = r.querySelector('select'); s.onchange = () => { obj[key] = s.value; (onch || changed)(true); };
+  return r;
+}
+function card(title, ...kids) { const c = document.createElement('div'); c.className = 'card'; if (title) c.innerHTML = `<h3>${title}</h3>`; kids.flat().filter(Boolean).forEach(k => c.append(k)); return c; }
+function el(html) { const t = document.createElement('div'); t.innerHTML = html.trim(); return t.firstChild; }
+function btn(label, fn, primary) { const b = document.createElement('button'); b.className = 'b' + (primary ? ' p' : ''); b.textContent = label; b.onclick = fn; return b; }
+function cbtn(label, fn) { const b = btn(label, () => { if (b.dataset.arm) { fn(); return; } b.dataset.arm = 1; b.textContent = 'Wirklich?'; b.style.color = 'var(--bad)'; setTimeout(() => { delete b.dataset.arm; b.textContent = label; b.style.color = ''; }, 3000); }); return b; }
+function btns(...b) { const d = document.createElement('div'); d.className = 'btns'; d.append(...b); return d; }
+function bedCard() {
+  const preset = select(state.bed, 'preset', 'Drucker', Object.entries(BEDS).map(([k, v]) => [k, v[0]]), () => {
+    if (state.bed.preset !== 'custom') { state.bed.bx = BEDS[state.bed.preset][1]; state.bed.by = BEDS[state.bed.preset][2]; }
+    changed(true);
+  });
+  const kids = [preset];
+  if (state.bed.preset === 'custom') kids.push(number(state.bed, 'bx', 'Bett Breite', 100, 600, 1, 'mm'), number(state.bed, 'by', 'Bett Tiefe', 100, 600, 1, 'mm'));
+  else kids.push(el(`<p class="hint">Druckbett ${state.bed.bx} × ${state.bed.by} mm – Teile werden automatisch passend aufgeteilt.</p>`));
+  return card('Drucker', kids);
+}
+
+// ---------------- tabs ----------------
+let structural = true;
+function changed(struct) { if (struct) structural = true; save(); schedule(); }
+let timer;
+function schedule() { clearTimeout(timer); $('#busy').style.display = 'block'; timer = setTimeout(update, 120); }
+function update() {
+  try {
+    if (structural) { structural = false; renderSide(); }
+    ({ box: updBox, plate: updPlate, drawer: updDrawer, lib: updLib })[state.tab]();
+  } catch (e) { console.error(e); info('<span class="bad">Fehler: ' + (e.message || e) + '</span>'); }
+  $('#busy').style.display = 'none';
+}
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
+  state.tab = b.dataset.t; document.body.classList.toggle('libmode', state.tab === 'lib'); document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
+  lastFitKey = ''; structural = true; schedule(); side.scrollTop = 0;
+});
+function setTab(t) { document.querySelector(`#tabs button[data-t="${t}"]`).click(); }
+
+// ---------- BOX ----------
+function renderSide() {
+  side.innerHTML = '';
+  ({ box: sideBox, plate: sidePlate, drawer: sideDrawer, lib: sideLib })[state.tab]();
+}
+function sideBox() {
+  const b = state.bin;
+  if (state.editing !== null && state.drawer.bins[state.editing]) {
+    const ban = el(`<div class="banner"><span>Bearbeitung: Box ${state.editing + 1} aus der Schublade</span></div>`);
+    ban.append(btn('Fertig', () => { state.editing = null; setTab('drawer'); }, true));
+    side.append(ban);
+  }
+  const lockSize = state.editing !== null;
+  side.append(card('Größe',
+    lockSize ? el(`<p class="hint">Breite/Tiefe sind durch die Schublade festgelegt (${b.gx} × ${b.gy}).</p>`) : slider(b, 'gx', 'Breite (Raster)', 1, 10, 1),
+    lockSize ? null : slider(b, 'gy', 'Tiefe (Raster)', 1, 10, 1),
+    slider(b, 'hu', 'Höhe (7-mm-Einheiten)', 1, 20, 1),
+    toggle(b, 'lip', 'Stapellippe'),
+  ));
+  side.append(card('Typ', seg(b, 'mode', [['hollow', 'Fächer-Box'], ['solid', 'Massiv mit Ausschnitten']])));
+  if (b.mode === 'hollow') {
+    side.append(card('Fächer',
+      slider(b, 'divX', 'Teiler quer (X)', 0, 9, 1),
+      slider(b, 'divY', 'Teiler längs (Y)', 0, 9, 1),
+      (b.divX || b.divY) ? slider(b, 'divH', 'Teilerhöhe', 10, 100, 5, ' %') : null,
+      toggle(b, 'scoop', 'Griffmulde vorn'),
+      b.scoop ? slider(b, 'scoopR', 'Muldenradius', 3, 25, 1, ' mm') : null,
+      toggle(b, 'label', 'Beschriftungskante hinten'),
+      b.label ? slider(b, 'labelD', 'Kantentiefe', 6, 20, 1, ' mm') : null,
+    ));
+  } else {
+    const h = b.holes;
+    side.append(card('Lochraster',
+      select(h, 'shape', 'Form', [['none', 'keins'], ['circle', 'Rund'], ['rect', 'Eckig']], () => changed(true)),
+      h.shape === 'circle' ? slider(h, 'd', 'Durchmesser', 2, 60, 0.5, ' mm') : null,
+      h.shape === 'rect' ? slider(h, 'w', 'Lochbreite', 2, 120, 0.5, ' mm') : null,
+      h.shape === 'rect' ? slider(h, 'h', 'Lochtiefe Y', 2, 120, 0.5, ' mm') : null,
+      h.shape !== 'none' ? slider(h, 'nx', 'Anzahl X', 1, 20, 1) : null,
+      h.shape !== 'none' ? slider(h, 'ny', 'Anzahl Y', 1, 20, 1) : null,
+      h.shape !== 'none' ? slider(h, 'depth', 'Tiefe', 1, 130, 0.5, ' mm') : null,
+    ));
+    const c = b.cutout;
+    const file = el(`<div class="row"><label>${cutoutName ? '✓ ' + cutoutName : 'Werkzeug/Objekt als STL'}</label><input type="file" accept=".stl,model/stl" style="max-width:150px;font-size:13px"></div>`);
+    file.querySelector('input').onchange = async e => {
+      const f = e.target.files[0]; if (!f) return;
+      try {
+        const u8 = new Uint8Array(await f.arrayBuffer());
+        const m = parseSTL(u8);
+        const mesh = new wasm.Mesh({ numProp: 3, vertProperties: m.vertProperties, triVerts: m.triVerts });
+        mesh.merge();
+        const man = new wasm.Manifold(mesh);
+        if (man.isEmpty()) throw new Error('leer oder nicht geschlossen');
+        cutoutMesh = man; cutoutName = f.name; toast('STL geladen'); changed(true);
+      } catch (err) { toast('STL nicht nutzbar: ' + (err.message || 'Netz nicht geschlossen')); }
+    };
+    side.append(card('Passform-Ausschnitt (STL)', file,
+      cutoutName ? [slider(c, 'depth', 'Einsenktiefe', 1, 130, 0.5, ' mm'), slider(c, 'clearance', 'Spiel je Seite', 0, 3, 0.1, ' mm'),
+        select(c, 'rot', 'Drehung', [[0, '0°'], [90, '90°'], [180, '180°'], [270, '270°']].map(([v, l]) => [String(v), l]), () => { c.rot = +c.rot; changed(true); }),
+        slider(c, 'dx', 'Versatz X', -150, 150, 0.5, ' mm'), slider(c, 'dy', 'Versatz Y', -150, 150, 0.5, ' mm'),
+        btns(btn('STL entfernen', () => { cutoutMesh = null; cutoutName = ''; changed(true); }))] : el('<p class="hint">Objekt flach liegend exportieren. Es wird von oben in die Box gesenkt; die Kontur wird nach oben offen ausgeschnitten.</p>'),
+    ));
+  }
+  side.append(card('Boden & Wände',
+    toggle(b, 'magnets', 'Magnetlöcher (6×2 mm)'),
+    toggle(b, 'screws', 'Schraubenlöcher (M3)'),
+    b.mode === 'hollow' ? slider(b, 'wall', 'Wandstärke', 0.8, 3, 0.05, ' mm') : null,
+    b.mode === 'hollow' ? slider(b, 'floor', 'Bodenstärke', 0.6, 5, 0.1, ' mm') : null,
+  ));
+  const name = el(`<input type="text" placeholder="Name für die Bibliothek" value="">`);
+  side.append(card('Export',
+    btns(btn('STL laden', () => exportBin('stl'), true), btn('3MF laden', () => exportBin('3mf'), true)),
+    el('<p class="hint">3MF öffnet PrusaSlicer direkt (kommt als ZIP – in „Dateien“ antippen zum Entpacken). Empfehlung: 0,2 mm Schicht, 2 Perimeter, PLA/PETG.</p>'),
+    name, btns(btn('In Bibliothek speichern', () => libSave('box', name.value || binName(b), JSON.parse(JSON.stringify(b)))))));
+}
+function updBox() {
+  const b = state.bin;
+  const arr = binArr(b);
+  setScene([{ arr, mat: matBin, at: [0, 0, 0] }], 'box' + b.gx + b.gy + b.hu);
+  const H = 7 * b.hu;
+  info(`<b>${binName(b)}</b><br>${fmt(b.gx * 42 - 0.5)} × ${fmt(b.gy * 42 - 0.5)} × ${fmt(H + (b.lip ? 4.4 : 0))} mm`
+    + (b.mode === 'hollow' ? ` · ${(b.divX + 1) * (b.divY + 1)} Fach` : ''));
+  // write back if editing drawer bin
+  if (state.editing !== null && state.drawer.bins[state.editing]) {
+    const d = state.drawer.bins[state.editing];
+    Object.assign(d.p, JSON.parse(JSON.stringify(b)), { gx: d.w, gy: d.h }); save();
+  }
+}
+function exportBin(kind) {
+  const b = state.bin, arr = binArr(b), n = binName(b).replace(/\s+/g, '_');
+  if (kind === 'stl') download(n + '.stl', toSTL(arr), 'model/stl');
+  else download(n + '.3mf', to3MF([{ name: binName(b), arr }]), 'model/3mf');
+}
+
+// ---------- BASEPLATE ----------
+function platePieces(spec, style) {
+  const plan = gf.splitPlan(spec.gx, spec.gy, spec.pad, state.bed.bx, state.bed.by);
+  return plan;
+}
+function pieceArr(pc, style) {
+  const p = { gx: pc.gx, gy: pc.gy, style, pad: pc.pad, round: pc.round };
+  return cached('bp' + JSON.stringify(p), () => gf.baseplate(p));
+}
+function piecePos(pc, spec, explode = 4) {
+  // piece center in full-plate coords; grid origin = left/front of cell grid
+  const ox = (pc.pad.l - pc.pad.r) / 2, oy = (pc.pad.f - pc.pad.b) / 2;
+  const gxc = (pc.ix + pc.gx / 2) * 42 - spec.gx * 21, gyc = (pc.iy + pc.gy / 2) * 42 - spec.gy * 21;
+  const col = Math.round(pc.ix), row = Math.round(pc.iy);
+  return [gxc - ox + (pc.colI || 0) * explode, gyc - oy + (pc.rowI || 0) * explode, 0];
+}
+function annotate(plan) { // add col/row indexes for explode
+  const xs = [...new Set(plan.pieces.map(p => p.ix))].sort((a, b) => a - b), ys = [...new Set(plan.pieces.map(p => p.iy))].sort((a, b) => a - b);
+  plan.pieces.forEach(p => { p.colI = xs.indexOf(p.ix) - (xs.length - 1) / 2; p.rowI = ys.indexOf(p.iy) - (ys.length - 1) / 2; });
+  return plan;
+}
+const STYLES = [['thin', 'Dünn (Standard)'], ['magnet', 'Mit Magneten'], ['flat', 'Mit Boden']];
+function sidePlate() {
+  const p = state.plate;
+  side.append(card('Größe', seg(p, 'sizeBy', [['units', 'Raster-Einheiten'], ['drawer', 'Schubladenmaß']]),
+    p.sizeBy === 'units' ? [slider(p, 'gx', 'Breite', 1, 20, 1), slider(p, 'gy', 'Tiefe', 1, 20, 1)]
+      : [number(p, 'dw', 'Innenbreite', 43, 2000, 1, 'mm'), number(p, 'dd', 'Innentiefe', 43, 2000, 1, 'mm'),
+        select(p, 'align', 'Restfläche', [['center', 'Rundum verteilen'], ['corner', 'Nur rechts/hinten']]),
+        el('<p class="hint">Restmaß wird als massiver Rand angefügt – die Platte füllt die Schublade lückenlos (0,5 mm Luft je Seite).</p>')]));
+  side.append(card('Ausführung', select(p, 'style', 'Typ', STYLES),
+    el(`<p class="hint">${p.style === 'thin' ? 'Materialsparend, 4,65 mm hoch.' : p.style === 'magnet' ? 'Mit 6×2-mm-Magneten unter jedem Bin, 7,65 mm hoch.' : 'Geschlossener Boden, 5,65 mm hoch.'}</p>`)));
+  side.append(bedCard());
+  const tbl = el('<div id="pieces"></div>');
+  const name = el(`<input type="text" placeholder="Name für die Bibliothek">`);
+  side.append(card('Teile & Export', tbl, btns(btn('Alle als 3MF', () => exportPlate('3mf'), true), btn('Alle STL (ZIP)', () => exportPlate('stl'))),
+    name, btns(btn('In Bibliothek speichern', () => libSave('plate', name.value || 'Baseplate', JSON.parse(JSON.stringify(p)))))));
+}
+function plateTable(plan, el2) {
+  if (!plan) { el2.innerHTML = '<p class="bad">Passt in keiner Aufteilung aufs Druckbett.</p>'; return; }
+  el2.innerHTML = `<table><tr><th>Teil</th><th>Raster</th><th>Maß (mm)</th></tr>${plan.pieces.map(pc => {
+    const w = pc.gx * 42 + pc.pad.l + pc.pad.r, d = pc.gy * 42 + pc.pad.f + pc.pad.b;
+    return `<tr><td>${pc.name}</td><td>${pc.gx}×${pc.gy}</td><td>${fmt(w)} × ${fmt(d)} <span class="ok">✓</span></td></tr>`;
+  }).join('')}</table><p class="hint">${plan.pieces.length > 1 ? `Wird in ${plan.pieces.length} Teile (${plan.cols}×${plan.rows}) für ${BEDS[state.bed.preset][0]} geteilt. Teile einfach stumpf aneinanderlegen – die Bins halten sie zusammen.` : 'Passt in einem Stück aufs Bett.'}</p>`;
+}
+function updPlate() {
+  const p = state.plate, spec = plateSpec(p);
+  const plan = platePieces(spec, p.style);
+  plateTable(plan, $('#pieces'));
+  if (!plan) { setScene([], 'none'); return; }
+  annotate(plan);
+  const objs = plan.pieces.map(pc => ({ arr: pieceArr(pc, p.style), mat: matPlate, at: piecePos(pc, spec, plan.pieces.length > 1 ? 6 : 0) }));
+  setScene(objs, 'plate' + JSON.stringify(spec));
+  const W = spec.gx * 42 + spec.pad.l + spec.pad.r, D = spec.gy * 42 + spec.pad.f + spec.pad.b;
+  info(`<b>Baseplate ${spec.gx}×${spec.gy}</b><br>${fmt(W)} × ${fmt(D)} mm · ${plan.pieces.length} Teil${plan.pieces.length > 1 ? 'e' : ''}`);
+}
+function exportPlate(kind) {
+  const p = state.plate, spec = plateSpec(p), plan = platePieces(spec, p.style);
+  if (!plan) return;
+  if (kind === '3mf') download('Baseplate.3mf', to3MF(plan.pieces.map(pc => ({ name: pc.name, arr: pieceArr(pc, p.style) }))), 'model/3mf');
+  else if (plan.pieces.length === 1) download('Baseplate.stl', toSTL(pieceArr(plan.pieces[0], p.style)), 'model/stl');
+  else download('Baseplate_STL.zip', zipStore(plan.pieces.map(pc => ({ name: pc.name.replace(/\s/g, '_') + '.stl', data: toSTL(pieceArr(pc, p.style)) }))), 'application/zip');
+}
+
+// ---------- DRAWER ----------
+function drawerSpec() { const d = state.drawer; return plateFromDrawer(d.dw, d.dd, d.align); }
+function occupied(ix, iy, skip = -1) { return state.drawer.bins.findIndex((b, i) => i !== skip && ix >= b.x && ix < b.x + b.w && iy >= b.y && iy < b.y + b.h); }
+function sideDrawer() {
+  const d = state.drawer, spec = drawerSpec();
+  d.bins = d.bins.filter(b => b.x + b.w <= spec.gx && b.y + b.h <= spec.gy);
+  side.append(card('Schublade (Innenmaß)', number(d, 'dw', 'Breite', 43, 2000, 1, 'mm'), number(d, 'dd', 'Tiefe', 43, 2000, 1, 'mm'),
+    select(d, 'style', 'Baseplate', STYLES), select(d, 'align', 'Restfläche', [['center', 'Rundum verteilen'], ['corner', 'Nur rechts/hinten']]),
+    el(`<p class="hint">Raster: ${spec.gx} × ${spec.gy} Felder, Rand ${fmt(spec.pad.l + spec.pad.r)} / ${fmt(spec.pad.f + spec.pad.b)} mm.</p>`)));
+  const cv = el('<canvas id="grid2d"></canvas>');
+  side.append(card('Planer', el('<p class="hint" style="margin:0 0 8px">Über freie Felder ziehen = neue Box. Box antippen = auswählen.</p>'), cv,
+    slider(d, 'defHu', 'Höhe neuer Boxen', 1, 20, 1, '', () => save()),
+    btns(btn('Rest automatisch füllen', autoFill), cbtn('Alle Boxen löschen', () => { d.bins = []; state.sel = -1; changed(true); }))));
+  const selC = el('<div id="selcard"></div>'); side.append(selC);
+  side.append(bedCard());
+  const name = el(`<input type="text" placeholder="Name für die Bibliothek">`);
+  side.append(card('Druckliste & Export', el('<div id="plist"></div>'),
+    btns(btn('Alles als 3MF', () => exportDrawer('all'), true), btn('Nur Boxen', () => exportDrawer('bins')), btn('Nur Baseplate', () => exportDrawer('plate'))),
+    el('<p class="hint">Gleiche Boxen erscheinen einmal mit Stückzahl – in PrusaSlicer per Rechtsklick → „Instanz hinzufügen“ vervielfältigen.</p>'),
+    name, btns(btn('In Bibliothek speichern', () => libSave('drawer', name.value || `Schublade ${d.dw}×${d.dd}`, JSON.parse(JSON.stringify(d)))))));
+  setupGrid(cv, spec);
+  renderSel();
+}
+function renderSel() {
+  const c = $('#selcard'); if (!c) return; c.innerHTML = '';
+  const b = state.drawer.bins[state.sel]; if (!b) return;
+  const p = b.p;
+  c.append(card(`Box ${state.sel + 1} · ${b.w}×${b.h}`,
+    slider(p, 'hu', 'Höhe', 1, 20, 1, '', () => changed(false)),
+    slider(p, 'divX', 'Teiler X', 0, 9, 1, '', () => changed(false)),
+    slider(p, 'divY', 'Teiler Y', 0, 9, 1, '', () => changed(false)),
+    btns(btn('Alle Optionen …', () => { state.editing = state.sel; Object.assign(state.bin, JSON.parse(JSON.stringify(p))); setTab('box'); }, true),
+      btn('Drehen', () => rotateSel()), btn('Löschen', () => { state.drawer.bins.splice(state.sel, 1); state.sel = -1; changed(true); }))));
+}
+function rotateSel() {
+  const d = state.drawer, b = d.bins[state.sel], spec = drawerSpec();
+  const nb = { ...b, w: b.h, h: b.w };
+  if (nb.x + nb.w > spec.gx || nb.y + nb.h > spec.gy) return toast('Kein Platz zum Drehen');
+  for (let i = nb.x; i < nb.x + nb.w; i++) for (let j = nb.y; j < nb.y + nb.h; j++) if (occupied(i, j, state.sel) >= 0) return toast('Kein Platz zum Drehen');
+  b.w = nb.w; b.h = nb.h; b.p.gx = b.w; b.p.gy = b.h; changed(true);
+}
+function newBin(x, y, w, h) {
+  const p = Object.assign(JSON.parse(JSON.stringify(state.bin)), { gx: w, gy: h, hu: state.drawer.defHu, mode: 'hollow', divX: 0, divY: 0 });
+  return { x, y, w, h, p };
+}
+function autoFill() {
+  const d = state.drawer, spec = drawerSpec();
+  for (let y = 0; y < spec.gy; y++) for (let x = 0; x < spec.gx; x++) {
+    if (occupied(x, y) >= 0) continue;
+    let w = 1; while (x + w < spec.gx && w < 3 && occupied(x + w, y) < 0) w++;
+    let h = 1; outer: while (y + h < spec.gy && h < 2) { for (let i = x; i < x + w; i++) if (occupied(i, y + h) >= 0) break outer; h++; }
+    d.bins.push(newBin(x, y, w, h));
+  }
+  changed(true);
+}
+const COLORS = ['#e8641b', '#2f7fd8', '#2f8f4e', '#9b59b6', '#c0392b', '#16a085', '#d4a017', '#7f8c8d'];
+function setupGrid(cv, spec) {
+  const d = state.drawer;
+  const W = spec.gx * 42 + spec.pad.l + spec.pad.r, D = spec.gy * 42 + spec.pad.f + spec.pad.b;
+  let drag = null;
+  function geom() { const cw = cv.clientWidth; const s = cw / W; return { s, h: D * s }; }
+  function cellAt(ev) {
+    const r = cv.getBoundingClientRect(), { s } = geom();
+    const mx = (ev.clientX - r.left) / s - spec.pad.l, my = (r.bottom - ev.clientY) / s - spec.pad.f; // y up = back
+    return [Math.floor(mx / 42), Math.floor(my / 42)];
+  }
+  function draw() {
+    const { s, h } = geom(); const dpr = devicePixelRatio || 1;
+    cv.style.height = h + 'px'; cv.width = cv.clientWidth * dpr; cv.height = h * dpr;
+    const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const css = getComputedStyle(document.documentElement);
+    c.fillStyle = css.getPropertyValue('--line'); c.fillRect(0, 0, W * s, h);
+    const X = i => (spec.pad.l + i * 42) * s, Y = j => h - (spec.pad.f + j * 42) * s;
+    c.fillStyle = css.getPropertyValue('--panel');
+    for (let i = 0; i < spec.gx; i++) for (let j = 0; j < spec.gy; j++) { c.beginPath(); c.roundRect(X(i) + 2, Y(j + 1) + 2, 42 * s - 4, 42 * s - 4, 4); c.fill(); }
+    d.bins.forEach((b, k) => {
+      c.fillStyle = COLORS[k % COLORS.length] + (k === state.sel ? 'ff' : 'b0');
+      c.beginPath(); c.roundRect(X(b.x) + 2, Y(b.y + b.h) + 2, b.w * 42 * s - 4, b.h * 42 * s - 4, 5); c.fill();
+      if (k === state.sel) { c.strokeStyle = css.getPropertyValue('--ink'); c.lineWidth = 2.5; c.stroke(); }
+      c.fillStyle = '#fff'; c.font = `600 ${Math.max(10, Math.min(14, 42 * s / 3))}px -apple-system,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(`${b.w}×${b.h}×${b.p.hu}`, X(b.x) + b.w * 21 * s, Y(b.y + b.h) + b.h * 21 * s);
+    });
+    if (drag && drag.ok !== undefined) {
+      const [x0, y0, x1, y1] = drag.rect; c.strokeStyle = drag.ok ? '#2f8f4e' : '#c0392b'; c.lineWidth = 3; c.setLineDash([6, 4]);
+      c.strokeRect(X(x0) + 2, Y(y1 + 1) + 2, (x1 - x0 + 1) * 42 * s - 4, (y1 - y0 + 1) * 42 * s - 4); c.setLineDash([]);
+    }
+  }
+  const clamp = ([x, y]) => [Math.max(0, Math.min(spec.gx - 1, x)), Math.max(0, Math.min(spec.gy - 1, y))];
+  cv.onpointerdown = ev => {
+    const [x, y] = cellAt(ev); if (x < 0 || y < 0 || x >= spec.gx || y >= spec.gy) return;
+    cv.setPointerCapture(ev.pointerId);
+    const hit = occupied(x, y);
+    drag = { start: [x, y], hit, moved: false };
+  };
+  cv.onpointermove = ev => {
+    if (!drag) return; const [x, y] = clamp(cellAt(ev));
+    if (x !== drag.start[0] || y !== drag.start[1]) drag.moved = true;
+    if (drag.hit >= 0) { // move bin
+      const b = d.bins[drag.hit];
+      if (!drag.orig) drag.orig = [b.x, b.y];
+      const nx = Math.max(0, Math.min(spec.gx - b.w, drag.orig[0] + x - drag.start[0])), ny = Math.max(0, Math.min(spec.gy - b.h, drag.orig[1] + y - drag.start[1]));
+      let ok = true; for (let i = nx; i < nx + b.w; i++) for (let j = ny; j < ny + b.h; j++) if (occupied(i, j, drag.hit) >= 0) ok = false;
+      if (ok) { b.x = nx; b.y = ny; }
+      draw(); return;
+    }
+    const x0 = Math.min(x, drag.start[0]), x1 = Math.max(x, drag.start[0]), y0 = Math.min(y, drag.start[1]), y1 = Math.max(y, drag.start[1]);
+    let ok = true; for (let i = x0; i <= x1; i++) for (let j = y0; j <= y1; j++) if (occupied(i, j) >= 0) ok = false;
+    drag.rect = [x0, y0, x1, y1]; drag.ok = ok && (x1 - x0) < 10 && (y1 - y0) < 10; draw();
+  };
+  cv.onpointerup = () => {
+    if (!drag) return;
+    if (drag.hit >= 0) { state.sel = drag.hit; drag = null; changed(true); return; }
+    if (!drag.rect) drag.rect = [drag.start[0], drag.start[1], drag.start[0], drag.start[1]], drag.ok = true;
+    if (drag.ok) { const [x0, y0, x1, y1] = drag.rect; d.bins.push(newBin(x0, y0, x1 - x0 + 1, y1 - y0 + 1)); state.sel = d.bins.length - 1; }
+    drag = null; changed(true);
+  };
+  cv.onpointercancel = () => { drag = null; draw(); };
+  requestAnimationFrame(draw);
+  setupGrid.redraw = draw;
+}
+function groupBins() {
+  const m = new Map();
+  for (const b of state.drawer.bins) { const p = binParams(b.p); const k = JSON.stringify(p); if (!m.has(k)) m.set(k, { p: b.p, n: 0 }); m.get(k).n++; }
+  return [...m.values()];
+}
+function updDrawer() {
+  const d = state.drawer, spec = drawerSpec();
+  const plan = gf.splitPlan(spec.gx, spec.gy, spec.pad, state.bed.bx, state.bed.by);
+  const zb = d.style === 'magnet' ? 3 : d.style === 'flat' ? 1 : 0;
+  const objs = [];
+  if (plan) { annotate(plan); plan.pieces.forEach(pc => objs.push({ arr: pieceArr(pc, d.style), mat: matPlate, at: piecePos(pc, spec, 0) })); }
+  d.bins.forEach((b, k) => {
+    b.p.gx = b.w; b.p.gy = b.h;
+    const cx = (b.x + b.w / 2) * 42 - spec.gx * 21, cy = (b.y + b.h / 2) * 42 - spec.gy * 21;
+    objs.push({ arr: binArr(b.p), mat: k === state.sel ? matSel : matBin, at: [cx, cy, zb] });
+  });
+  const W = spec.gx * 42 + spec.pad.l + spec.pad.r, D = spec.gy * 42 + spec.pad.f + spec.pad.b;
+  setScene(objs, 'drawer' + d.dw + 'x' + d.dd, [W + 1, D + 1, (spec.pad.r - spec.pad.l) / 2, (spec.pad.b - spec.pad.f) / 2]);
+  const pl = $('#plist');
+  if (pl) {
+    const g = groupBins();
+    pl.innerHTML = `<table><tr><th>Teil</th><th>Stk.</th></tr>${plan ? `<tr><td>Baseplate-Teile (${plan.cols}×${plan.rows})</td><td>${plan.pieces.length}</td></tr>` : '<tr><td class="bad">Baseplate passt nicht aufs Bett</td><td></td></tr>'}${g.map(x => `<tr><td>${binName(x.p)}</td><td>${x.n}</td></tr>`).join('')}</table>`;
+  }
+  const used = d.bins.reduce((s, b) => s + b.w * b.h, 0);
+  info(`<b>Schublade ${fmt(d.dw)} × ${fmt(d.dd)} mm</b><br>${spec.gx}×${spec.gy} Raster · ${d.bins.length} Boxen · ${used}/${spec.gx * spec.gy} Felder belegt`);
+  if (setupGrid.redraw) setupGrid.redraw();
+}
+function exportDrawer(what) {
+  const d = state.drawer, spec = drawerSpec(), objs = [];
+  if (what !== 'bins') { const plan = gf.splitPlan(spec.gx, spec.gy, spec.pad, state.bed.bx, state.bed.by); if (plan) plan.pieces.forEach(pc => objs.push({ name: pc.name, arr: pieceArr(pc, d.style) })); }
+  if (what !== 'plate') groupBins().forEach(x => objs.push({ name: `${binName(x.p)} (×${x.n})`, arr: binArr(x.p) }));
+  if (!objs.length) return toast('Nichts zu exportieren');
+  download(`Schublade_${d.dw}x${d.dd}${what === 'all' ? '' : '_' + what}.3mf`, to3MF(objs), 'model/3mf');
+}
+
+// ---------- LIBRARY ----------
+let cloud = null, cloudCol = null, cloudLib = null;
+function libItems() { return cloud && cloudLib ? cloudLib : store.get('lib', []); }
+async function libSave(kind, name, data) {
+  const it = { id: Date.now(), kind, name: String(name).slice(0, 80), data, at: new Date().toISOString() };
+  if (cloud) {
+    try { await cloudCol.doc(String(it.id)).set(it); toast('In der Cloud gespeichert: ' + it.name); return; }
+    catch (e) { toast('Cloud-Speichern fehlgeschlagen – lokal gespeichert'); }
+  }
+  const lib = store.get('lib', []); lib.unshift(it);
+  if (store.set('lib', lib)) toast('Gespeichert: ' + it.name); else toast('Speichern nicht möglich');
+}
+async function libDelete(it) {
+  if (cloud && cloudLib) { try { await cloudCol.doc(String(it.id)).delete(); } catch { toast('Löschen fehlgeschlagen'); } }
+  else { store.set('lib', store.get('lib', []).filter(x => x.id !== it.id)); changed(true); }
+}
+async function initCloud() {
+  try {
+    if (!window.claude || !window.claude.use) return;
+    claude.use('downloads').then(d => { dls = d; }).catch(() => {});
+    const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
+    if (!db || !user) return;
+    const uid = await user.id(); if (!uid) return;
+    cloud = db; cloudCol = db.collection('data/users/' + uid);
+    cloudCol.onSnapshot(snap => {
+      if (snap.metadata.fromCache && !snap.size && cloudLib === null) return;
+      cloudLib = snap.docs.map(d => d.data()).filter(x => x && x.kind).sort((a, b) => b.id - a.id);
+      if (state.tab === 'lib') { structural = true; schedule(); }
+      // einmalig lokale Einträge in die Cloud übernehmen
+      if (!snap.metadata.fromCache) {
+        const local = store.get('lib', []); const have = new Set(cloudLib.map(x => x.id));
+        const todo = local.filter(x => !have.has(x.id));
+        if (todo.length) (async () => { for (const x of todo) { try { await cloudCol.doc(String(x.id)).set(x); } catch { return; } } store.set('lib', []); })();
+        else if (local.length) store.set('lib', []);
+      }
+    }, () => { cloud = null; });
+  } catch (e) { cloud = null; }
+}
+const KIND = { box: 'Box', plate: 'Baseplate', drawer: 'Schublade' };
+function sideLib() {
+  const lib = libItems();
+  const list = document.createElement('div');
+  if (!lib.length) list.innerHTML = '<p class="hint">Noch nichts gespeichert. In jedem Bereich gibt es unten „In Bibliothek speichern“.</p>';
+  lib.forEach(it => {
+    const row = el(`<div class="lib-item"><div><b>${String(it.name).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';')}</b><small>${KIND[it.kind]} · ${new Date(it.at).toLocaleDateString('de-DE')}</small></div></div>`);
+    row.append(btn('Öffnen', () => {
+      if (it.kind === 'box') { state.editing = null; Object.assign(state.bin, JSON.parse(JSON.stringify(it.data))); setTab('box'); }
+      if (it.kind === 'plate') { Object.assign(state.plate, it.data); setTab('plate'); }
+      if (it.kind === 'drawer') { state.drawer = JSON.parse(JSON.stringify(it.data)); state.sel = -1; setTab('drawer'); }
+      save();
+    }, true), cbtn('Löschen', () => libDelete(it)));
+    list.append(row);
+  });
+  side.append(card('Gespeicherte Entwürfe', el(`<p class="hint" style="margin-top:0">${cloud ? '☁︎ Mit Ihrem Claude-Konto synchronisiert – auf iPhone, iPad und Mac gleich.' : 'Lokal in diesem Browser gespeichert.'}</p>`), list));
+  const imp = el('<input type="file" accept=".json,application/json" style="display:none">');
+  imp.onchange = async e => {
+    try {
+      const data = JSON.parse(await e.target.files[0].text());
+      if (!Array.isArray(data.lib)) throw 0;
+      const ids = new Set(libItems().map(x => x.id));
+      const neu = data.lib.filter(x => x && x.kind && !ids.has(x.id));
+      if (cloud) { for (const x of neu) await cloudCol.doc(String(x.id)).set(x); }
+      else { const lib2 = store.get('lib', []); lib2.push(...neu); store.set('lib', lib2); } toast(`${data.lib.length} Entwürfe importiert`); changed(true);
+    } catch { toast('Datei nicht lesbar'); }
+  };
+  side.append(card('Sicherung',
+    el('<p class="hint" style="margin-top:0">Zusätzliche Sicherung als JSON-Datei, z. B. in iCloud Drive.</p>'),
+    btns(btn('Bibliothek exportieren', () => download('rasterwerk-bibliothek.json', JSON.stringify({ app: 'Rasterwerk', v: 1, lib: libItems() }, null, 1), 'application/json'), true),
+      btn('Importieren', () => imp.click())), imp));
+  side.append(card('Hinweise',
+    el(`<p class="hint" style="margin-top:0">Maße nach dem gängigen Standard: 42 × 42 mm Raster, 7 mm Höheneinheit, Boxen 0,5 mm kleiner als das Raster. Die Geometrie wird lokal im Browser berechnet; STL-Dateien verlassen das Gerät nicht. STL-Ausschnitte werden nicht in der Bibliothek gespeichert und müssen neu geladen werden.</p>`)));
+}
+function updLib() { setScene([], 'lib'); info('<b>Bibliothek</b>'); }
+
+// ---------------- boot ----------------
+try {
+  initCloud();
+  wasm = await Module(); wasm.setup();
+  gf = makeGF(wasm);
+  structural = true; update();
+} catch (e) {
+  console.error(e);
+  info('<span class="bad">Die Geometrie-Engine konnte nicht geladen werden. Bitte Seite neu laden.</span>');
+}
+</script>
+</body>
+</html>
